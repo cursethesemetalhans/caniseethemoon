@@ -355,11 +355,13 @@ const MoonVisibility = () => {
     
     try {
       if (value === 'current') {
+        // Always try to get fresh location when user selects 'Current Location'
         const locationData = await getCurrentLocation();
         setLocation(locationData);
         setIsCurrentLocation(true);
         const data = calculateMoonData(locationData.latitude, locationData.longitude);
         setMoonData(data);
+        setLastUpdated(new Date());
       } else {
         const city = MAJOR_CITIES.find(c => c.value === value);
         if (city) {
@@ -367,11 +369,23 @@ const MoonVisibility = () => {
           setIsCurrentLocation(false);
           const data = calculateMoonData(city.latitude, city.longitude);
           setMoonData(data);
+          setLastUpdated(new Date());
         }
       }
-      setLastUpdated(new Date());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to get moon data');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to get moon data';
+      setError(errorMessage);
+      
+      // On location error when selecting 'current', fallback to first city (London)
+      if (value === 'current') {
+        const fallbackCity = MAJOR_CITIES[1]; // London
+        setSelectedCity(fallbackCity.value);
+        setLocation({ latitude: fallbackCity.latitude, longitude: fallbackCity.longitude, city: fallbackCity.name });
+        setIsCurrentLocation(false);
+        const data = calculateMoonData(fallbackCity.latitude, fallbackCity.longitude);
+        setMoonData(data);
+        setLastUpdated(new Date());
+      }
     } finally {
       setLoading(false);
     }
@@ -389,7 +403,19 @@ const MoonVisibility = () => {
       setMoonData(data);
       setLastUpdated(new Date());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to get moon data');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to get moon data';
+      setError(errorMessage);
+      
+      // On location error, fallback to the first city (London)
+      if (!location) {
+        const fallbackCity = MAJOR_CITIES[1]; // London
+        setSelectedCity(fallbackCity.value);
+        setLocation({ latitude: fallbackCity.latitude, longitude: fallbackCity.longitude, city: fallbackCity.name });
+        setIsCurrentLocation(false);
+        const data = calculateMoonData(fallbackCity.latitude, fallbackCity.longitude);
+        setMoonData(data);
+        setLastUpdated(new Date());
+      }
     } finally {
       setLoading(false);
     }
