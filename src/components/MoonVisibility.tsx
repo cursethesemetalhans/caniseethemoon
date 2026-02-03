@@ -526,8 +526,8 @@ const MoonVisibility = () => {
         <Card className="max-w-md mx-4 bg-card/50 backdrop-blur border-border">
           <CardContent className="p-6 text-center">
             <p className="text-destructive mb-4">{error}</p>
-            <Button onClick={updateMoonData} variant="outline">
-              Try Again
+            <Button onClick={() => setError(null)} variant="outline">
+              OK
             </Button>
           </CardContent>
         </Card>
