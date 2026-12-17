@@ -1,9 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MapPin, Clock, Eye, EyeOff, RefreshCw, Moon, Sunrise, Sunset, Compass, Navigation, X } from 'lucide-react';
+import { MapPin, Clock, Eye, EyeOff, RefreshCw, Moon, Sunrise, Sunset, Compass, Navigation, CalendarDays, ChevronDown } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { formatMoonEventDate, getMoonEventCountdown, getUpcomingMoonEvents } from '@/lib/moonEvents';
 import * as SunCalc from 'suncalc';
 import { 
   WiMoonNew, 
@@ -85,8 +87,11 @@ const MoonVisibility = () => {
   const [openDialog, setOpenDialog] = useState<'phase' | 'position' | 'rise' | 'set' | null>(null);
   const [deviceHeading, setDeviceHeading] = useState<number | null>(null);
   const [orientationEnabled, setOrientationEnabled] = useState(false);
+  const [eventsExpanded, setEventsExpanded] = useState(false);
   const smoothedHeadingRef = useRef<number | null>(null);
   const cumulativeRotationRef = useRef<number>(0);
+  const upcomingEvents = useMemo(() => getUpcomingMoonEvents(lastUpdated), [lastUpdated]);
+  const nextEvent = upcomingEvents[0];
 
   const getMoonPhaseDescription = (phase: number): string => {
     if (phase < 0.03 || phase > 0.97) return 'New Moon';
@@ -672,8 +677,8 @@ const MoonVisibility = () => {
         </div>
 
         {/* Detail Dialogs */}
-        <Dialog open={openDialog === 'phase'} onOpenChange={() => { setOpenDialog(null); setOrientationEnabled(false); }}>
-          <DialogContent className="bg-card/0 backdrop-blur border-border max-w-lg">
+        <Dialog open={openDialog === 'phase'} onOpenChange={() => { setOpenDialog(null); setOrientationEnabled(false); setEventsExpanded(false); }}>
+          <DialogContent className="bg-card/0 backdrop-blur border-border max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Moon className="w-5 h-5" />
@@ -724,6 +729,64 @@ const MoonVisibility = () => {
                     */}
                   </div>
                 </div>
+              )}
+
+              {nextEvent && (
+                <Collapsible
+                  open={eventsExpanded}
+                  onOpenChange={setEventsExpanded}
+                  className="pt-2"
+                >
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-auto w-full flex-wrap justify-between gap-x-3 gap-y-1 rounded-full border-border/60 bg-card/20 px-4 py-2.5 text-left hover:bg-card/30"
+                    >
+                      <span className="flex min-w-0 items-center gap-2 text-xs font-normal">
+                        <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span>Next: {nextEvent.name}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2 text-xs font-normal text-muted-foreground">
+                        {getMoonEventCountdown(nextEvent, lastUpdated)}
+                        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${eventsExpanded ? 'rotate-180' : ''}`} />
+                      </span>
+                    </Button>
+                  </CollapsibleTrigger>
+
+                  <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0">
+                    <div className="mt-3 rounded-lg border border-border/40 bg-background/40 p-4 text-left">
+                      <div className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                        Upcoming events
+                      </div>
+                      <div className="divide-y divide-border/40">
+                        {upcomingEvents.map((event) => (
+                          <div key={event.id} className="flex items-start justify-between gap-4 py-3">
+                            <div className="min-w-0">
+                              <div className="text-sm leading-snug">{event.name}</div>
+                              {event.badge && (
+                                <span className="mt-1.5 inline-flex rounded-full border border-border/60 bg-secondary/60 px-2 py-0.5 text-[9px] uppercase tracking-wider text-secondary-foreground">
+                                  {event.badge}
+                                </span>
+                              )}
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <div className="text-xs text-muted-foreground">
+                                {formatMoonEventDate(event.date)}
+                              </div>
+                              <div className="mt-1 text-[10px] text-muted-foreground/70">
+                                {getMoonEventCountdown(event, lastUpdated)}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground/70">
+                        Dates in UTC · Eclipse visibility depends on your location
+                      </p>
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
               )}
             </div>
           </DialogContent>
