@@ -155,6 +155,15 @@ export const getUpcomingMoonEvents = (now: Date, limit = 6): MoonEvent[] => {
     .slice(0, limit);
 };
 
+// Event dates throughout the app use UTC. Keep the indicator on after the peak
+// until that event's calendar day ends, rather than relying on future-only events.
+export const getActiveMoonEvents = (now: Date): MoonEvent[] => {
+  const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const dayEnd = dayStart.getTime() + DAY_MS;
+  return getUpcomingMoonEvents(new Date(dayStart.getTime() - 1), 20)
+    .filter((event) => event.date.getTime() < dayEnd);
+};
+
 export const formatMoonEventDate = (date: Date): string => {
   return date.toLocaleDateString('en-US', {
     month: 'short',

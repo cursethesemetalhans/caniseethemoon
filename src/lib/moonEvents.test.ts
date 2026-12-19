@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getActiveMoonEvents,
   getMoonEventCountdown,
   getNamedFullMoonLabels,
   getUpcomingMoonEvents,
@@ -28,6 +29,19 @@ describe('named Full Moon rules', () => {
 });
 
 describe('upcoming Moon events', () => {
+  it('keeps the indicator active throughout the UTC event day, including after its peak', () => {
+    for (const time of ['2025-03-14T00:00:00Z', '2025-03-14T23:59:59Z']) {
+      expect(getActiveMoonEvents(new Date(time)).some((event) =>
+        event.name === 'Total Lunar Eclipse' && event.badge === 'Blood Moon'
+      )).toBe(true);
+    }
+  });
+
+  it('does not mark an upcoming or finished event as active on an ordinary day', () => {
+    expect(getActiveMoonEvents(new Date('2025-03-13T23:59:59Z'))).toEqual([]);
+    expect(getActiveMoonEvents(new Date('2025-03-15T00:00:00Z'))).toEqual([]);
+  });
+
   it('labels a total lunar eclipse as a Blood Moon', () => {
     const events = getUpcomingMoonEvents(new Date('2025-01-01T00:00:00Z'), 20);
     const totalLunarEclipse = events.find((event) => event.name === 'Total Lunar Eclipse');

@@ -5,7 +5,7 @@ import { MapPin, Clock, Eye, EyeOff, RefreshCw, Moon, Sunrise, Sunset, Compass, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { formatMoonEventDate, getMoonEventCountdown, getUpcomingMoonEvents } from '@/lib/moonEvents';
+import { formatMoonEventDate, getActiveMoonEvents, getMoonEventCountdown, getUpcomingMoonEvents } from '@/lib/moonEvents';
 import * as SunCalc from 'suncalc';
 import { 
   WiMoonNew, 
@@ -92,6 +92,7 @@ const MoonVisibility = () => {
   const cumulativeRotationRef = useRef<number>(0);
   const upcomingEvents = useMemo(() => getUpcomingMoonEvents(lastUpdated), [lastUpdated]);
   const nextEvent = upcomingEvents[0];
+  const activeEvents = useMemo(() => getActiveMoonEvents(lastUpdated), [lastUpdated]);
 
   const getMoonPhaseDescription = (phase: number): string => {
     if (phase < 0.03 || phase > 0.97) return 'New Moon';
@@ -613,9 +614,17 @@ const MoonVisibility = () => {
         <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Phase */}
           <Card 
-            className="bg-card/20 backdrop-blur border-border/50 cursor-pointer hover:bg-accent/50 transition-colors"
+            className="relative bg-card/20 backdrop-blur border-border/50 cursor-pointer hover:bg-accent/50 transition-colors"
             onClick={() => setOpenDialog('phase')}
           >
+            {activeEvents.length > 0 && (
+              <span
+                role="img"
+                aria-label="Moon event active today"
+                title={`Active today (UTC): ${activeEvents.map((event) => event.name).join(', ')}`}
+                className="absolute left-3 top-3 h-2 w-2 rounded-full bg-amber-500"
+              />
+            )}
             <CardContent className="p-4 text-center space-y-2">
               <Moon className="w-8 h-8 mx-auto text-muted-foreground" />
               <div className="space-y-1">
