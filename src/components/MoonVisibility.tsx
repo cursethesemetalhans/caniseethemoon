@@ -708,6 +708,13 @@ const MoonVisibility = () => {
                     <div className="text-2xl font-semibold mb-1">
                       {getMoonPhaseDescription(moonData.phase)}
                     </div>
+                    {activeEvents.length > 0 && (
+                      <div className="mt-2 text-sm text-amber-500">
+                        Current event: {activeEvents.map((event) =>
+                          event.badge ? `${event.name} (${event.badge})` : event.name
+                        ).join(' · ')}
+                      </div>
+                    )}
                   </div>
                   
                   <div className="space-y-2 text-muted-foreground">
